@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>每日美食抽奖转盘</title>
+    <style>
+        :root {
+            --primary-color: #000824;
+            --secondary-color: #638bff;
+            --accent-color: #ff9800;
+            --text-color: #ffffff;
+            --card-bg: rgba(255, 255, 255, 0.1);
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, var(--primary-color), var(--secondary-color));
+            color: var(--text-color);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        @media screen and (max-width: 600px) {
+            body {
+                padding: 0;
+            }
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        
+        .lottery-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .wheel-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            margin: 30px auto;
+        }
+        
+        #wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            transition: transform 5s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff5252;
+            z-index: 10;
+            filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.5));
+        }
+        
+        .sector {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: bottom right;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        .sector-text {
+            position: absolute;
+            width: 70%;
+            transform: rotate(90deg);
+            text-align: center;
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+        }
+        
+        .spin-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+        }
+        
+        .spin-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.6);
+        }
+        
+        .spin-btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .result {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            width: 40%;
+        }
+        
+        .config-section h2, .lottery-section h2 {
+            text-align: center;
+            margin-top: 0;
+            font-size: 28px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+            padding-bottom: 15px;
+        }
+        
+        .prizes-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .prize-item {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .prize-item input {
+            padding: 8px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+
+        .prize-item .prize-color {
+            padding: 0;
+            width: 27px;
+        }
+        
+        .prize-item input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .color-preview {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        .action-btn {
+            padding: 10px 20px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .add-btn {
+            background: #4caf50;
+            color: white;
+        }
+        
+        .save-btn {
+            background: #2196f3;
+            color: white;
+        }
+        
+        .reset-btn {
+            background: #f44336;
+            color: white;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lottery-section card">
+            <h2>今天吃什么？</h2>
+            <div class="wheel-container">
+                <div class="pointer"></div>
+                <canvas id="wheel" width="400" height="400"></canvas>
+            </div>
+            <button id="spin" class="spin-btn">开始抽奖</button>
+            <div id="result" class="result">今天的美食交给运气！</div>
+        </div>
+        
+        <div class="config-section card">
+            <h2>奖项配置</h2>
+            <div class="prizes-container" id="prizes-container">
+                <!-- 奖项配置项将通过JS动态生成 -->
+            </div>
+            <div class="actions">
+                <button id="add-prize" class="action-btn add-btn">添加选项</button>
+                <button id="save-config" class="action-btn save-btn">保存配置</button>
+                <button id="reset" class="action-btn reset-btn">重置转盘</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始奖项配置
+        const initialPrizes = [
+            { name: "必胜客", weight: 1, color: "#FF5252" },
+            { name: "大家乐", weight: 1, color: "#ff994d" },
+            { name: "老碗会", weight: 1, color: "#5070dd" },
+            { name: "肯德基", weight: 1, color: "#0da8df" },
+            { name: "麦当劳", weight: 1, color: "#fb628c" },
+            { name: "捞面", weight: 1, color: "#785db0" },
+            { name: "seven eleven", weight: 1, color: "#515372" },
+            { name: "点外卖", weight: 1, color: "#A5D85F" }
+        ];
+        
+        let prizes = JSON.parse(JSON.stringify(initialPrizes));
+        let isSpinning = false;
+        const canvas = document.getElementById('wheel');
+        const ctx = canvas.getContext('2d');
+        const spinBtn = document.getElementById('spin');
+        const resultDiv = document.getElementById('result');
+        const prizesContainer = document.getElementById('prizes-container');
+        const addPrizeBtn = document.getElementById('add-prize');
+        const saveConfigBtn = document.getElementById('save-config');
+        const resetBtn = document.getElementById('reset');
+
+        // 初始化时保存原始CSS尺寸
+        const initialCanvasWidth = canvas.width;
+        const initialCanvasHeight = canvas.height;
+        
+        // 初始化转盘
+        function initWheel() {
+            drawWheel();
+            renderPrizeConfig();
+        }
+        
+        // 绘制转盘
+        function drawWheel() {
+            const scale = window.devicePixelRatio || 1;
+
+            // 设置canvas实际尺寸（物理像素）
+            canvas.width = initialCanvasWidth * scale;
+            canvas.height = initialCanvasHeight * scale;
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 10;
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 计算总权重
+            const totalWeight = prizes.reduce((sum, prize) => sum + prize.weight, 0);
+            let startAngle = -Math.PI / 2; // 从顶部开始
+            
+            // 绘制每个扇区
+            prizes.forEach((prize, index) => {
+                const sliceAngle = (prize.weight / totalWeight) * 2 * Math.PI;
+                const endAngle = startAngle + sliceAngle;
+                
+                // 绘制扇区
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = prize.color;
+                ctx.fill();
+                ctx.strokeStyle = 'white';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 绘制文字
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = 'white';
+                ctx.font = '48px Arial';
+                ctx.fillText(prize.name, radius - 30, 13);
+                ctx.restore();
+                
+                startAngle = endAngle;
+            });
+            
+            // 绘制中心圆
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 15, 0, 2 * Math.PI);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+        
+        // 渲染奖项配置
+        function renderPrizeConfig() {
+            prizesContainer.innerHTML = '';
+            
+            prizes.forEach((prize, index) => {
+                const prizeElement = document.createElement('div');
+                prizeElement.className = 'prize-item';
+                prizeElement.innerHTML = `
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>选项 ${index + 1}</span>
+                        <button class="delete-btn" data-index="${index}" style="background: #f44336; color: white; border: none; border-radius: 5px; padding: 5px 10px; cursor: pointer;">删除</button>
+                    </div>
+                    <input type="text" class="prize-name" value="${prize.name}" placeholder="选项名称">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span>权重:</span>
+                        <input type="number" class="prize-weight" min="1" value="${prize.weight}" style="width: 60px;">
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span>颜色:</span>
+                        <input type="color" class="prize-color" value="${prize.color}" style="">
+                    </div>
+                `;
+                
+                prizesContainer.appendChild(prizeElement);
+                
+                // 添加颜色预览更新
+                const colorInput = prizeElement.querySelector('.prize-color');
+                const preview = prizeElement.querySelector('.color-preview');
+                colorInput.addEventListener('input', () => {
+                    preview.style.background = colorInput.value;
+                });
+                
+                // 添加删除按钮事件
+                const deleteBtn = prizeElement.querySelector('.delete-btn');
+                deleteBtn.addEventListener('click', () => {
+                    if (prizes.length > 2) {
+                        prizes.splice(index, 1);
+                        renderPrizeConfig();
+                    } else {
+                        alert('至少需要两个选项');
+                    }
+                });
+            });
+        }
+        
+        // 开始旋转
+        function spinWheel() {
+            if (isSpinning) return;
+            
+            isSpinning = true;
+            spinBtn.disabled = true;
+            resultDiv.textContent = '等待抽奖中...';
+            
+            // 随机旋转角度（10-20圈 + 随机角度）
+            const spinDegrees = 3600 + Math.floor(Math.random() * 3600);
+            const wheel = document.getElementById('wheel');
+            
+            wheel.style.transition = 'transform 5s cubic-bezier(0.2, 0.8, 0.3, 0.9)';
+            wheel.style.transform = `rotate(${spinDegrees}deg)`;
+            
+            // 旋转结束后确定结果
+            setTimeout(() => {
+                const actualRotation = spinDegrees % 360;
+                const resultIndex = determinePrizeIndex(actualRotation);
+                const resultPrize = prizes[resultIndex];
+                
+                resultDiv.textContent = `今天吃：${resultPrize.name}！`;
+                isSpinning = false;
+                spinBtn.disabled = false;
+            }, 5000);
+        }
+        
+        // 根据旋转角度确定奖项
+        function determinePrizeIndex(rotation) {
+            // 标准化角度（0-360）
+            const normalizedRotation = (360 - rotation) % 360;
+            
+            // 计算总权重
+            const totalWeight = prizes.reduce((sum, prize) => sum + prize.weight, 0);
+            let accumulated = 0;
+            
+            for (let i = 0; i < prizes.length; i++) {
+                const sliceSize = (prizes[i].weight / totalWeight) * 360;
+                accumulated += sliceSize;
+                
+                if (normalizedRotation <= accumulated) {
+                    return i;
+                }
+            }
+            
+            return prizes.length - 1;
+        }
+        
+        // 保存配置
+        function saveConfig() {
+            const prizeItems = document.querySelectorAll('.prize-item');
+            
+            prizes = [];
+            prizeItems.forEach(item => {
+                const name = item.querySelector('.prize-name').value;
+                const weight = parseInt(item.querySelector('.prize-weight').value) || 1;
+                const color = item.querySelector('.prize-color').value;
+                
+                if (name.trim() !== '') {
+                    prizes.push({ name, weight, color });
+                }
+            });
+            
+            if (prizes.length < 2) {
+                alert('至少需要两个选项');
+                return;
+            }
+
+            
+            drawWheel();
+            alert('配置已保存！');
+        }
+        
+        // 添加新奖项
+        function addNewPrize() {
+            prizes.push({
+                name: `选项 ${prizes.length + 1}`,
+                weight: 1,
+                color: `#${Math.floor(Math.random()*16777215).toString(16)}`
+            });
+            renderPrizeConfig();
+        }
+        
+        // 重置转盘
+        function resetWheel() {
+            prizes = JSON.parse(JSON.stringify(initialPrizes));
+            drawWheel();
+            renderPrizeConfig();
+            resultDiv.textContent = '今天的美食交给运气！';
+        }
+        
+        // 事件监听
+        spinBtn.addEventListener('click', spinWheel);
+        addPrizeBtn.addEventListener('click', addNewPrize);
+        saveConfigBtn.addEventListener('click', saveConfig);
+        resetBtn.addEventListener('click', resetWheel);
+        
+        // 初始化
+        window.onload = initWheel;
+    </script>
+</body>
+</html>
